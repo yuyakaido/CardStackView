@@ -1,6 +1,7 @@
 package com.yuyakaido.android.cardstackview.compose
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 
 @Composable
@@ -13,7 +14,7 @@ fun <T> rememberCardStackViewController(
         mutableListOf()
     }
     val keys = items.map { contentKey(it) }
-    val newControllers = items.map { contentKey(it) to rememberCardController(setting) }
+    val newControllers = keys.map { k -> k to key(k) { rememberCardController(setting) } }
     controllers =
         (controllers + newControllers.filterNot { controllers.map { it.first }.contains(it.first) })
             .sortedBy { if (it.second.isCardSwiped()) -1 else 1 }

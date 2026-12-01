@@ -2,8 +2,12 @@ package com.yuyakaido.android.cardstackview.compose
 
 import androidx.compose.animation.core.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -42,9 +46,10 @@ fun rememberCardController(
         with(LocalDensity.current) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
     val cardWidth = with(LocalDensity.current) { LocalView.current.width.dp.toPx() }
     val cardHeight = with(LocalDensity.current) { LocalView.current.height.dp.toPx() }
+    var swipedSide by rememberSaveable { mutableStateOf(SWIPED_SIDE_NONE) }
 
     return remember {
-        val swipeX = Animatable(0f)
+        val swipeX = Animatable(swipedSide * screenWidth * 2)
         val swipeY = Animatable(0f)
         val nextScale = Animatable(1f)
         CardController(
@@ -57,9 +62,14 @@ fun rememberCardController(
             cardWidth = cardWidth,
             cardHeight = cardHeight,
             config = config,
+            onSwipedSideChange = { swipedSide = it },
         )
     }
 }
+
+private const val SWIPED_SIDE_NONE = 0
+private const val SWIPED_SIDE_LEFT = -1
+private const val SWIPED_SIDE_RIGHT = 1
 
 open class CardController(
     private val swipeX: Animatable<Float, AnimationVector1D>,
@@ -71,6 +81,7 @@ open class CardController(
     private val cardWidth: Float,
     private val cardHeight: Float,
     private val config: CardStackSetting,
+    private val onSwipedSideChange: (Int) -> Unit = {},
 ) : CardControllerType {
     override val cardX: Float
         get() = swipeX.value
@@ -180,6 +191,7 @@ open class CardController(
     }
 
     override fun swipeRight(isDrag: Boolean) {
+        onSwipedSideChange(SWIPED_SIDE_RIGHT)
         scope.launch {
             direction = Direction.Right(isDrag)
             swipeX.animateTo(
@@ -196,6 +208,7 @@ open class CardController(
     }
 
     override fun swipeLeft(isDrag: Boolean) {
+        onSwipedSideChange(SWIPED_SIDE_LEFT)
         scope.launch {
             direction = Direction.Left(isDrag)
             swipeX.animateTo(
@@ -212,6 +225,7 @@ open class CardController(
     }
 
     override fun rewind() {
+        onSwipedSideChange(SWIPED_SIDE_NONE)
         scope.apply {
             direction = null
             launch {
